@@ -19,15 +19,13 @@ Large biological sequence datasets are often unevenly distributed. For example, 
 
 The main class is `DataPrepare`. It supports four label formats:
 
-| Parameter   | Example                                     | Description                                             |
-| ----------- | ------------------------------------------- | ------------------------------------------------------- |
-| `task`      | `"expression_strength"`                     | Dataset name                                            |
-| `data_dir`  | `"/mnt/data/benchmark"`                     | Parent directory containing train/test/eval JSONL files |
-| `labeltype` | `"onedim_regression"`                       | Dataset label type                                      |
-| `datarange` | `20000`                                     | Desired size of extracted dataset                       |
-| `ratio`     | `{'train':0.8,'test':0.1,'eval':0.1}`       | Output split ratio                                      |
-| `files`     | `['train.jsonl','test.jsonl','eval.jsonl']` | Input files                                             |
-| `num_bins`  | `5`                                         | Number of bins for regression balancing                 |
+| `labeltype` | Expected label format | How balancing is performed |
+|---|---|---|
+| `onedim_classification` | Single class label, e.g. `"active"` or `1` | Balances across classes |
+| `onedim_regression` | Single numeric value, e.g. `-2.13` | Splits label range into bins and balances across bins |
+| `multidim_classification` | List of class labels, e.g. `[0, 1, 0]` | Balances across each label dimension and class |
+| `multidim_regression` | List of numeric values, e.g. `[0.2, -1.4]` | Splits each label dimension into bins and balances across dimension/bin groups |
+
 
 ## Input format
 
@@ -169,15 +167,15 @@ newtask = DataPrepare(
 
 Parameters:
 
-| Parameter   | Description                                                  |
-|------------------------------------|------------------------------------|
-| `task`      | Name of the dataset folder inside `data_dir`                 |
-| `data_dir`  | Parent directory containing the task folder                  |
-| `labeltype` | One of the four supported label types listed above           |
-| `datarange` | Target number of datapoints to extract                       |
-| `ratio`     | Output split ratio. Default is 80% train, 10% test, 10% eval |
-| `files`     | Input JSONL files to read from the task folder               |
-| `num_bins`  | Number of bins for regression labels. Default is `5`         |
+| Parameter   | Example                                     | Description                                             |
+| ----------- | ------------------------------------------- | ------------------------------------------------------- |
+| `task`      | `"expression_strength"`                     | Dataset name                                            |
+| `data_dir`  | `"/mnt/data/benchmark"`                     | Parent directory containing train/test/eval JSONL files |
+| `labeltype` | `"onedim_regression"`                       | Dataset label type                                      |
+| `datarange` | `20000`                                     | Desired size of extracted dataset                       |
+| `ratio`     | `{'train':0.8,'test':0.1,'eval':0.1}`       | Output split ratio                                      |
+| `files`     | `['train.jsonl','test.jsonl','eval.jsonl']` | Input files                                             |
+| `num_bins`  | `5`                                         | Number of bins for regression balancing                 |
 
 ### 2. Load the original dataset
 
