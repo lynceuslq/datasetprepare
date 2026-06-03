@@ -19,12 +19,15 @@ Large biological sequence datasets are often unevenly distributed. For example, 
 
 The main class is `DataPrepare`. It supports four label formats:
 
-| `labeltype`               | Expected label format                      | How balancing is performed                                                     |
-|------------------------|------------------------|------------------------|
-| `onedim_classification`   | Single class label, e.g. `"active"` or `1` | Balances across classes                                                        |
-| `onedim_regression`       | Single numeric value, e.g. `-2.13`         | Splits label range into bins and balances across bins                          |
-| `multidim_classification` | List of class labels, e.g. `[0, 1, 0]`     | Balances across each label dimension and class                                 |
-| `multidim_regression`     | List of numeric values, e.g. `[0.2, -1.4]` | Splits each label dimension into bins and balances across dimension/bin groups |
+| Parameter   | Example                                     | Description                                             |
+| ----------- | ------------------------------------------- | ------------------------------------------------------- |
+| `task`      | `"expression_strength"`                     | Dataset name                                            |
+| `data_dir`  | `"/mnt/data/benchmark"`                     | Parent directory containing train/test/eval JSONL files |
+| `labeltype` | `"onedim_regression"`                       | Dataset label type                                      |
+| `datarange` | `20000`                                     | Desired size of extracted dataset                       |
+| `ratio`     | `{'train':0.8,'test':0.1,'eval':0.1}`       | Output split ratio                                      |
+| `files`     | `['train.jsonl','test.jsonl','eval.jsonl']` | Input files                                             |
+| `num_bins`  | `5`                                         | Number of bins for regression balancing                 |
 
 ## Input format
 
@@ -251,53 +254,178 @@ This creates a new output folder and writes one JSONL file per split:
 
 If `newtask` is not provided, the original task name is reused.
 
-## Example: one-dimensional classification
+# Examples
 
-``` python
-task = DataPrepare(
-    task='my_classification_dataset',
-    data_dir='/path/to/benchmark',
+## Example 1: One-Dimensional Regression
+
+Suitable for tasks where each sample has a single continuous label.
+
+### Example input
+
+```json
+{"sequence":"ATGCATGC","label":1.25}
+{"sequence":"CGTACGTA","label":-0.73}
+{"sequence":"TTGCAAGC","label":2.14}
+```
+
+### Example code
+
+```python
+from datasetprepare import *
+
+newtask = DataPrepare(
+    task='expression_strength',
+    data_dir='/mnt/data/benchmark',
+    labeltype='onedim_regression',
+    datarange=20000,
+    num_bins=5
+)
+
+newtask.dataload()
+newtask.prepare()
+
+newtask.summarise()
+newtask.distribution()
+
+newtask.write_to(
+    '/mnt/data/newbenchmarkdata',
+    'expression_strength_balanced'
+)
+```
+
+---
+
+## Example 2: One-Dimensional Classification
+
+Suitable for tasks where each sample belongs to one class.
+
+### Example input
+
+```json
+{"sequence":"ATGCATGC","label":"high"}
+{"sequence":"CGTACGTA","label":"medium"}
+{"sequence":"TTGCAAGC","label":"low"}
+```
+
+or
+
+```json
+{"sequence":"ATGCATGC","label":0}
+{"sequence":"CGTACGTA","label":1}
+{"sequence":"TTGCAAGC","label":2}
+```
+
+### Example code
+
+```python
+from datasetprepare import *
+
+newtask = DataPrepare(
+    task='promoter_classification',
+    data_dir='/mnt/data/benchmark',
     labeltype='onedim_classification',
-    datarange=10000,
-    ratio={'train': 0.8, 'test': 0.1, 'eval': 0.1}
+    datarange=10000
 )
 
-task.dataload()
-task.prepare()
-task.summarise()
-task.distribution()
-task.write_to('/path/to/output', 'my_balanced_classification_dataset')
+newtask.dataload()
+newtask.prepare()
+
+newtask.summarise()
+newtask.distribution()
+
+newtask.write_to(
+    '/mnt/data/newbenchmarkdata',
+    'promoter_classification_balanced'
+)
 ```
 
-Expected input label example:
+---
 
-``` jsonl
-{"sequence": "ATGC...", "name": "seq_001", "label": 0}
-{"sequence": "ATGC...", "name": "seq_002", "label": 1}
+## Example 3: Multidimensional Regression
+
+Suitable for tasks with multiple continuous outputs.
+
+### Example input
+
+```json
+{"sequence":"ATGCATGC","label":[1.25,0.43,-0.77]}
+{"sequence":"CGTACGTA","label":[0.81,1.12,-1.20]}
+{"sequence":"TTGCAAGC","label":[2.34,0.67,0.18]}
 ```
 
-## Example: multidimensional regression
+Example applications:
 
-``` python
-task = DataPrepare(
-    task='my_multitask_regression_dataset',
-    data_dir='/path/to/benchmark',
+* Multi-property protein engineering
+* Simultaneous prediction of expression, stability, and activity
+* Multi-output regression benchmarks
+
+### Example code
+
+```python
+from datasetprepare import *
+
+newtask = DataPrepare(
+    task='multi_property_prediction',
+    data_dir='/mnt/data/benchmark',
     labeltype='multidim_regression',
-    datarange=50000,
-    num_bins=10
+    datarange=15000,
+    num_bins=5
 )
 
-task.dataload()
-task.prepare()
-task.distribution()
-task.write_to('/path/to/output', 'my_balanced_multitask_dataset')
+newtask.dataload()
+newtask.prepare()
+
+newtask.summarise()
+newtask.distribution()
+
+newtask.write_to(
+    '/mnt/data/newbenchmarkdata',
+    'multi_property_balanced'
+)
 ```
 
-Expected input label example:
+---
 
-``` jsonl
-{"sequence": "ATGC...", "name": "seq_001", "label": [0.21, -1.34, 2.05]}
-{"sequence": "ATGC...", "name": "seq_002", "label": [0.42, -0.95, 1.76]}
+## Example 4: Multidimensional Classification
+
+Suitable for tasks with multiple classification labels per sample.
+
+### Example input
+
+```json
+{"sequence":"ATGCATGC","label":[0,1,2]}
+{"sequence":"CGTACGTA","label":[1,0,1]}
+{"sequence":"TTGCAAGC","label":[2,2,0]}
+```
+
+Example applications:
+
+* Multi-task prediction
+* Multi-label biological annotation
+* Simultaneous prediction of localization, function, and family
+
+### Example code
+
+```python
+from datasetprepare import *
+
+newtask = DataPrepare(
+    task='protein_annotation',
+    data_dir='/mnt/data/benchmark',
+    labeltype='multidim_classification',
+    datarange=12000
+)
+
+newtask.dataload()
+newtask.prepare()
+
+newtask.summarise()
+newtask.distribution()
+
+newtask.write_to(
+    '/mnt/data/newbenchmarkdata',
+    'protein_annotation_balanced'
+)
 ```
 
 ## How the allocation algorithm works
